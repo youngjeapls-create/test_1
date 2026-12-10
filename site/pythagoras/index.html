@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>피타고라스 정리 움직여 보기</title>
+<meta name="claude:search" content="유클리드 원론 I.47 피타고라스 정리를 직접 움직여 보는 인터랙티브 도해. 직각삼각형의 꼭짓점 A를 반원 위에서 끌면 세 변 위 정사각형의 넓이가 함께 바뀌고, 유클리드 증명의 보조선과 VI.31의 닮은 도형 일반화를 연필, 청사진, 홀로그램 질감으로 단계별로 보여 준다. 보는 사람이 현재 그림과 메모를 공유 기록으로 남길 수 있다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600;700;800;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 제도판 위의 정밀한 작업 노트, 차분하고 기술적
+   IDEA: 설계 도면 한 장: 연필 스케치가 청사진이 되고 빛의 도면이 되는 과정
+   PICTURE: 유클리드 I.47 그림 그 자체, 꼭짓점 A를 끌어 움직이는 캔버스
+   COLOUR and TYPE: Drafting Ink 토큰(크림·파랑·검정+시안), Geist 숫자, IBM Plex Sans KR 본문
+   LAYOUT: 제목 → 큰 캔버스 → 조작판과 수치표 두 열 → 공유 기록 */
+:root{--bg:#07080A;--panel:#101318;--ink:#EDE6D5;--muted:#9097a1;--line:#252a32;--cyan:#45F0DD;--blue:#1B3ED2;--warn:#f2b45a;--bad:#ff8a7a;
+  --f-ui:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-lab:Geist,"Helvetica Neue",Arial,sans-serif;color-scheme:dark}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-ui);overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.2vw,46px)/1.08 var(--f-ui);margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.2 var(--f-ui);margin:0 0 12px}
+.lede{color:var(--muted);margin:0;max-width:62ch}
+.stage{position:relative;border:1px solid var(--line);overflow:hidden;background:#EDE6D5;aspect-ratio:16/9}
+#cv{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#cv.drag{cursor:grabbing}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:24px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:20px}
+.lab{font:700 13px/1.2 var(--f-lab);letter-spacing:.12em;color:var(--muted);margin:0 0 8px;display:block}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:20px}
+button,.btn{font:600 15px/1.2 var(--f-ui);color:var(--ink);background:#181c23;border:1px solid var(--line);min-height:44px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:#3a414c}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg small{display:block;font:500 12px/1.3 var(--f-lab);opacity:.75;margin-top:2px;letter-spacing:.06em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--cyan);height:44px}
+input[type=number],textarea{font:500 16px/1.4 var(--f-ui);color:var(--ink);background:#0b0d11;border:1px solid var(--line);padding:10px;min-height:44px}
+input[type=number]{width:7em;font-family:var(--f-lab)}
+textarea{width:100%;resize:vertical}
+.val{font:700 20px/1 var(--f-lab);color:var(--cyan);white-space:nowrap}
+.field{margin-bottom:18px}
+.pre button{flex:1 1 auto;font-family:var(--f-lab)}
+#shapes[hidden]{display:none}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:500}
+td.n{text-align:right;font:600 17px/1.3 var(--f-lab);white-space:nowrap}
+tr.sum td{color:var(--cyan);border-bottom-color:#33605b}
+.cap h3{font:700 18px/1.3 var(--f-ui);margin:20px 0 6px}
+.cap p{margin:0 0 8px;color:#d6d0c1}
+a{color:var(--cyan);text-underline-offset:3px}
+.src{font-size:14px;color:var(--muted)}
+.notes .panel{margin-top:14px}
+.nl{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.nl li{border:1px solid var(--line);background:#0c0f13;padding:14px 16px}
+.nl .who{font-weight:700}.nl .when{color:var(--muted);font:500 13px var(--f-lab);margin-left:8px}
+.nl .cfg{font:500 14px var(--f-lab);color:var(--cyan);margin:4px 0}
+.nl .txt{margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.nl button{min-height:40px;font-size:14px;padding:6px 10px}
+.muted{color:var(--muted)}
+#nstat{color:var(--muted);font-size:14px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.stage{aspect-ratio:1/1}#cv{width:200%;height:auto;margin-left:-50%;margin-top:-3.6%}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>피타고라스 정리, 직접 움직여 보기</h1>
+  <p class="lede">꼭짓점 <b>A</b>를 끌어 보세요. A는 BC를 지름으로 하는 반원 위에서만 움직이므로 ∠A는 늘 직각입니다. 세 정사각형의 넓이가 어떻게 함께 바뀌는지 세 단계로 살펴봅니다.</p>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="stage"><canvas id="cv" role="img" aria-label="직각삼각형 ABC와 세 변 위의 정사각형"></canvas></div>
+
+  <div class="grid">
+    <section class="panel" aria-label="조작">
+      <span class="lab">단계</span>
+      <div class="seg" id="seg">
+        <button type="button" data-s="0" aria-pressed="true">진술<small>I.47 · PAPER</small></button>
+        <button type="button" data-s="1" aria-pressed="false">증명 구조<small>I.47 · BLUEPRINT</small></button>
+        <button type="button" data-s="2" aria-pressed="false">일반화<small>VI.31 · HOLOGRAM</small></button>
+      </div>
+
+      <div class="field">
+        <div class="row" style="justify-content:space-between"><label class="lab" for="ang">각 B</label><span class="val" id="angv"></span></div>
+        <input type="range" id="ang" min="3" max="87" step="0.01">
+      </div>
+
+      <div class="field row">
+        <label class="lab" for="bc" style="margin:0">빗변 BC의 길이</label>
+        <input type="number" id="bc" min="0.1" max="1000" step="0.1" value="5">
+      </div>
+
+      <div class="field">
+        <span class="lab">정수 직각삼각형 (AB, AC, BC)</span>
+        <div class="row pre" id="pre">
+          <button type="button" data-p="3,4,5">3 · 4 · 5</button>
+          <button type="button" data-p="5,12,13">5 · 12 · 13</button>
+          <button type="button" data-p="8,15,17">8 · 15 · 17</button>
+          <button type="button" data-p="20,21,29">20 · 21 · 29</button>
+        </div>
+      </div>
+
+      <div class="field" id="shapes" hidden>
+        <span class="lab">세 변 위의 닮은 도형</span>
+        <div class="seg" id="shp" style="margin:0">
+          <button type="button" data-k="square" aria-pressed="true">정사각형</button>
+          <button type="button" data-k="tri" aria-pressed="false">정삼각형</button>
+          <button type="button" data-k="semi" aria-pressed="false">반원</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="수치와 설명">
+      <span class="lab">넓이</span>
+      <table><tbody id="tb"></tbody></table>
+      <div class="cap" id="cap" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+
+<section class="band notes" id="notes" style="padding-top:0">
+  <h2>관찰 기록</h2>
+  <p class="muted" style="margin:0">지금 보고 있는 그림(각 B, BC, 단계, 도형)과 짧은 메모를 함께 남깁니다. 남긴 기록은 이 페이지를 열 수 있는 사람 모두에게 이름과 함께 보입니다. 한 사람당 최근 10개까지 보관합니다.</p>
+  <form class="panel" id="nf">
+    <label class="lab" for="nt">메모</label>
+    <textarea id="nt" maxlength="200" rows="3" placeholder="예: 5 · 12 · 13에서 사각형 BL이 정사각형 GB와 같은지 확인했다"></textarea>
+    <div class="row" style="margin-top:10px"><button type="submit" id="ns">현재 그림과 함께 저장</button><span id="nstat" role="status">불러오는 중…</span></div>
+  </form>
+  <ol class="nl" id="nl"></ol>
+</section>
+
+<footer class="band src" style="padding-top:0">출처: 유클리드 『원론』, David E. Joyce 편 (Clark University) — <a href="https://mathcs.clarku.edu/~djoyce/java/elements/bookI/propI47.html">I.47</a> · <a href="https://mathcs.clarku.edu/~djoyce/java/elements/bookIII/propIII31.html">III.31</a> · <a href="https://mathcs.clarku.edu/~djoyce/java/elements/bookVI/propVI31.html">VI.31</a></footer>
+
+<script src="theme-drafting.js"></script>
+<script src="engine.js"></script>
+<script src="engine-math.js"></script>
+<script>
+{
+const D = DI, W = D.W, H = D.H, O = [960, 560], R = 195, TR = 0.5;
+const INKS = ['paper', 'blueprint', 'hologram'];
+const NAMES = ['진술', '증명 구조', '일반화'];
+const SHAPES = { square: '정사각형', tri: '정삼각형', semi: '반원' };
+const K = { square: 1, tri: Math.sqrt(3) / 4, semi: Math.PI / 8 };
+const S = { stage: 0, beta: Math.acos(3 / 5), bc: 5, shape: 'square', from: null, tr0: 0 };
+let reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'); cv.width = W; cv.height = H;
+const $ = id => document.getElementById(id);
+const add = (p, q, k) => [p[0] + q[0] * (k ?? 1), p[1] + q[1] * (k ?? 1)];
+const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
+const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+const unit = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+
+// 변 PQ 위에 세운 도형(away 반대쪽으로)
+function shapeOn(P, Q, away, kind) {
+  const u = sub(Q, P), s = Math.hypot(u[0], u[1]), uh = unit(u);
+  let n = [-uh[1], uh[0]]; const w = sub(away, P); if (n[0] * w[0] + n[1] * w[1] > 0) n = [-n[0], -n[1]];
+  const m = mid(P, Q); let pts, c;
+  if (kind === 'tri') { pts = [P, Q, add(m, n, s * Math.sqrt(3) / 2)]; c = add(m, n, s * Math.sqrt(3) / 6); }
+  else if (kind === 'semi') { pts = []; for (let i = 0; i <= 64; i++) { const th = Math.PI * i / 64; pts.push(add(add(m, uh, -s / 2 * Math.cos(th)), n, s / 2 * Math.sin(th))); } c = add(m, n, s * 0.22); }
+  else { pts = [P, Q, add(Q, n, s), add(P, n, s)]; c = add(m, n, s / 2); }
+  return { pts, c, s, n };
+}
+function geom(kind) {
+  const ph = 2 * S.beta, A = [O[0] + R * Math.cos(ph), O[1] - R * Math.sin(ph)], B = [O[0] - R, O[1]], C = [O[0] + R, O[1]];
+  const sAB = shapeOn(B, A, C, kind), sAC = shapeOn(A, C, B, kind), sBC = shapeOn(B, C, A, kind);
+  const M = [A[0], O[1]], L = [A[0], O[1] + 2 * R];
+  return { A, B, C, M, L, sAB, sAC, sBC };
+}
+function letter(c, ink, s, p, from) { const d = unit(sub(p, from)); D.label(c, ink, s, p[0] + d[0] * 34, p[1] + d[1] * 34 + 11, { size: 32, weight: 800, tracking: 0, align: 'center' }); }
+function area(c, ink, s, p, room) {
+  if (room < 120) return;
+  c.save(); c.font = '700 26px ' + D.FONT; const w = c.measureText(s).width + s.length * 1.6 + 24;
+  c.fillStyle = D.INK[ink].bg; c.globalAlpha = 0.92; c.fillRect(p[0] - w / 2, p[1] - 22, w, 42); c.restore();
+  D.label(c, ink, s, p[0], p[1] + 9, { size: 26, weight: 700, tracking: 0.06, align: 'center' });
+}
+
+function vals() { const ab = S.bc * Math.cos(S.beta), ac = S.bc * Math.sin(S.beta); return { ab, ac, bc: S.bc }; }
+
+function scene(c, ink, t) {
+  const st = INKS.indexOf(ink), kind = st === 2 ? S.shape : 'square', g = geom(kind), v = vals(), I = D.INK[ink];
+  const { A, B, C, M, L, sAB, sAC, sBC } = g;
+  D.corners(c, ink, st === 0 ? 'FIG. I.47  —  SQUARES' : st === 1 ? 'FIG. I.47  —  PROOF' : 'FIG. VI.31  —  SIMILAR FIGURES', 'EUCLID, ELEMENTS');
+  const arc = []; for (let i = 0; i <= 90; i++) { const a = Math.PI * i / 90; arc.push([O[0] + R * Math.cos(a), O[1] - R * Math.sin(a)]); }
+  D.stroke(c, ink, arc, { dash: true, alpha: 0.45, t, seed: 3, width: 2 });
+  if (st === 0) {
+    D.hatch(c, ink, sAB.pts, { angle: -Math.PI / 4, t, seed: 11 });
+    D.hatch(c, ink, sAC.pts, { angle: Math.PI / 4, t, seed: 12 });
+    D.hatch(c, ink, sBC.pts, { angle: -Math.PI / 4, cross: true, t, seed: 13, spacing: 14 });
+  } else if (st === 1) {
+    const D_ = sBC.pts[3], E_ = sBC.pts[2], F = sAB.pts[3], rBL = [B, M, L, D_], rCL = [M, C, E_, L];
+    D.hatch(c, ink, sAB.pts, { angle: -Math.PI / 4, t }); D.hatch(c, ink, rBL, { angle: -Math.PI / 4, t });
+    D.hatch(c, ink, sAC.pts, { angle: Math.PI / 4, color: I.accent, t }); D.hatch(c, ink, rCL, { angle: Math.PI / 4, color: I.accent, t });
+    D.stroke(c, ink, [A, L], { accent: true, width: 3 });
+    D.stroke(c, ink, [A, D_], { dash: true, accent: true }); D.stroke(c, ink, [F, C], { dash: true, accent: true });
+  } else {
+    D.hatch(c, ink, sAB.pts, { light: 0.3, t }); D.hatch(c, ink, sAC.pts, { light: 0.3, color: I.accent, t }); D.hatch(c, ink, sBC.pts, { light: 0.55, t });
+  }
+  [sAB, sAC, sBC].forEach((s, i) => D.stroke(c, ink, s.pts, { closed: true, t, seed: 20 + i, width: ink === 'paper' ? 2.6 : 3 }));
+  D.stroke(c, ink, [A, B, C], { closed: true, t, seed: 31, width: ink === 'paper' ? 3.6 : 4.5 });
+  const ub = unit(sub(B, A)), uc = unit(sub(C, A)), q = 24;
+  D.stroke(c, ink, [add(A, ub, q), add(add(A, ub, q), uc, q), add(A, uc, q)], { t, seed: 33, width: 2.2 });
+  // 꼭짓점 이름(유클리드의 이름)
+  letter(c, ink, 'A', A, O); letter(c, ink, 'B', B, sAC.c); letter(c, ink, 'C', C, sAB.c);
+  if (kind === 'square') {
+    letter(c, ink, 'F', sAB.pts[3], sAB.c); letter(c, ink, 'G', sAB.pts[2], sAB.c);
+    letter(c, ink, 'K', sAC.pts[2], sAC.c); letter(c, ink, 'H', sAC.pts[3], sAC.c);
+    letter(c, ink, 'D', sBC.pts[3], sBC.c); letter(c, ink, 'E', sBC.pts[2], sBC.c);
+  }
+  const k = K[kind];
+  if (st === 0) { area(c, ink, 'AB² = ' + f2(v.ab ** 2), sAB.c, sAB.s); area(c, ink, 'AC² = ' + f2(v.ac ** 2), sAC.c, sAC.s); area(c, ink, 'BC² = ' + f2(v.bc ** 2), sBC.c, sBC.s); }
+  else if (st === 1) {
+    letter(c, ink, 'L', L, [L[0], L[1] - 50]);
+    area(c, ink, 'GB = ' + f2(v.ab ** 2), sAB.c, sAB.s); area(c, ink, 'HC = ' + f2(v.ac ** 2), sAC.c, sAC.s);
+    area(c, ink, 'BL = ' + f2(v.ab ** 2), [(B[0] + M[0]) / 2, O[1] + R], M[0] - B[0] + 40);
+    area(c, ink, 'CL = ' + f2(v.ac ** 2), [(M[0] + C[0]) / 2, O[1] + R], C[0] - M[0] + 40);
+  } else { area(c, ink, f2(k * v.ab ** 2), sAB.c, sAB.s); area(c, ink, f2(k * v.ac ** 2), sAC.c, sAC.s); area(c, ink, f2(k * v.bc ** 2), sBC.c, sBC.s); }
+  D.dot(c, ink, A, { r: 15, hollow: true, accent: true, t });
+}
+
+function draw(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  const to = INKS[S.stage], sc = (c, ink) => scene(c, ink, t);
+  if (S.from !== null) {
+    const e = t - S.tr0;
+    if (e < TR) {
+      D.pass(ctx, INKS[S.from], sc);
+      if (S.from === 0 && S.stage === 1) {
+        const sq = geom('square').sBC, ctr = sq.c, k = 1 + 9 * D.ease.expoIn(TR)(e);
+        D.pass(ctx, to, sc, D.floodClip(sq.pts.map(p => [ctr[0] + (p[0] - ctr[0]) * k, ctr[1] + (p[1] - ctr[1]) * k])));
+      } else {
+        const y = H * D.ease.expoInOut(TR)(e);
+        if (y > 0) D.pass(ctx, to, sc, D.scanClip(y));
+        if (y > 0 && y < H) D.scanLine(ctx, y, to);
+      }
+      return;
+    }
+    S.from = null;
+  }
+  D.pass(ctx, to, sc);
+}
+
+let dirty = true, lastQ = -1, started = false;
+function frame(now) {
+  const t = now / 1000, q = Math.floor(t * 8);
+  let need = dirty || S.from !== null;
+  if (!reduce && q !== lastQ && S.stage === 0) need = true;
+  if (need) { draw(t); lastQ = q; dirty = false; }
+  requestAnimationFrame(frame);
+}
+function start() { if (started) return; started = true; dirty = true; requestAnimationFrame(frame); }
+const loads = D.STYLE.font.load || [];
+Promise.all(loads.map(f => document.fonts.load(f))).then(start, start);
+setTimeout(start, 2500);
+
+// ---------- 표와 설명 ----------
+const CAPS = [
+  ['『원론』 I.47', '직각삼각형에서 직각을 마주 보는 변 BC 위의 정사각형은 직각을 낀 두 변 AB, AC 위의 정사각형을 합한 것과 같습니다. 왼쪽 빗금(AB²)과 오른쪽 빗금(AC²)이 겹치면 BC² 위의 겹빗금이 됩니다.', [['I.47 원문', 'https://mathcs.clarku.edu/~djoyce/java/elements/bookI/propI47.html'], ['III.31 (반원 안의 각은 직각)', 'https://mathcs.clarku.edu/~djoyce/java/elements/bookIII/propIII31.html']]],
+  ['유클리드의 증명 구조', 'A를 지나 BD에 평행한 AL을 긋고 AD, FC를 잇습니다(점선). 원문은 삼각형 ABD와 FBC가 합동이고(I.4), 평행사변형 BL은 삼각형 ABD의, 정사각형 GB는 삼각형 FBC의 두 배라는 점(I.41)으로 BL = GB를 보입니다. 같은 방법으로 CL = HC입니다. 같은 무늬끼리 넓이가 같습니다.', [['I.47 증명 원문', 'https://mathcs.clarku.edu/~djoyce/java/elements/bookI/propI47.html'], ['I.4', 'https://mathcs.clarku.edu/~djoyce/java/elements/bookI/propI4.html'], ['I.41', 'https://mathcs.clarku.edu/~djoyce/java/elements/bookI/propI41.html']]],
+  ['『원론』 VI.31', '직각삼각형에서 직각을 마주 보는 변 위의 도형은, 직각을 낀 두 변 위에 닮은꼴로 같은 방식으로 세운 도형을 합한 것과 같습니다. 도형을 바꿔 가며 표의 합을 비교해 보세요.', [['VI.31 원문', 'https://mathcs.clarku.edu/~djoyce/java/elements/bookVI/propVI31.html']]]
+];
+function row(name, val, cls) { const tr = document.createElement('tr'); if (cls) tr.className = cls; const a = document.createElement('td'), b = document.createElement('td'); a.textContent = name; b.className = 'n'; b.textContent = val; tr.append(a, b); return tr; }
+function ui() {
+  const v = vals(), tb = $('tb'), deg = S.beta * 180 / Math.PI; tb.textContent = '';
+  $('angv').textContent = '∠B = ' + deg.toFixed(2) + '°'; $('ang').value = deg.toFixed(2);
+  tb.append(row('AB', f2(v.ab)), row('AC', f2(v.ac)), row('BC', f2(v.bc)));
+  if (S.stage === 0) tb.append(row('AB² + AC²', f2(v.ab ** 2 + v.ac ** 2), 'sum'), row('BC²', f2(v.bc ** 2), 'sum'));
+  else if (S.stage === 1) tb.append(row('정사각형 GB  /  사각형 BL', f2(v.ab ** 2) + '  /  ' + f2(v.ab ** 2)), row('정사각형 HC  /  사각형 CL', f2(v.ac ** 2) + '  /  ' + f2(v.ac ** 2)), row('BL + CL = 정사각형 BE', f2(v.bc ** 2), 'sum'));
+  else { const k = K[S.shape], n = SHAPES[S.shape]; tb.append(row('AB 위 ' + n, f2(k * v.ab ** 2)), row('AC 위 ' + n, f2(k * v.ac ** 2)), row('두 도형의 합', f2(k * (v.ab ** 2 + v.ac ** 2)), 'sum'), row('BC 위 ' + n, f2(k * v.bc ** 2), 'sum')); }
+  const cp = CAPS[S.stage], cap = $('cap'); cap.textContent = '';
+  const h = document.createElement('h3'); h.textContent = cp[0]; const p = document.createElement('p'); p.textContent = cp[1];
+  const s = document.createElement('p'); s.className = 'src'; s.append('원문: ');
+  cp[2].forEach((l, i) => { if (i) s.append(' · '); const a = document.createElement('a'); a.href = l[1]; a.textContent = l[0]; s.append(a); });
+  cap.append(h, p, s);
+  $('shapes').hidden = S.stage !== 2;
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === S.stage)));
+  document.querySelectorAll('#shp button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.shape)));
+  cv.setAttribute('aria-label', '직각삼각형 ABC, 각 B ' + deg.toFixed(1) + '도, AB ' + f2(v.ab) + ', AC ' + f2(v.ac) + ', BC ' + f2(v.bc) + '. 단계: ' + NAMES[S.stage]);
+  dirty = true;
+}
+function setStage(n) { if (n === S.stage) return; if (!reduce) { S.from = S.stage; S.tr0 = performance.now() / 1000; } S.stage = n; ui(); }
+function setBeta(b) { S.beta = Math.min(87, Math.max(3, b)) * Math.PI / 180; ui(); }
+
+$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStage(+b.dataset.s); });
+$('shp').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.shape = b.dataset.k; ui(); } });
+$('ang').addEventListener('input', e => setBeta(+e.target.value));
+$('bc').addEventListener('input', e => { const x = +e.target.value; if (x > 0 && isFinite(x)) { S.bc = x; ui(); } });
+$('pre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const [p, , r] = b.dataset.p.split(',').map(Number); S.bc = r; $('bc').value = r; setBeta(Math.acos(p / r) * 180 / Math.PI); });
+
+let drag = false;
+function logical(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+function aim(p) { const ph = Math.atan2(O[1] - p[1], p[0] - O[0]); if (ph < 0) return; setBeta(ph * 90 / Math.PI); }
+cv.addEventListener('pointerdown', e => { const p = logical(e), A = geom('square').A;
+  if (Math.hypot(p[0] - A[0], p[1] - A[1]) < 90 || (p[1] < O[1] && Math.hypot(p[0] - O[0], p[1] - O[1]) < R * 1.3)) { drag = true; cv.classList.add('drag'); try { cv.setPointerCapture(e.pointerId); } catch (x) {} aim(p); } });
+cv.addEventListener('pointermove', e => { if (drag) aim(logical(e)); });
+['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, () => { drag = false; cv.classList.remove('drag'); }));
+ui();
+
+// ---------- 공유 기록 (db) ----------
+let db = null, U = null, me = null, all = [], loaded = false;
+const nstat = $('nstat'), nl = $('nl'), ns = $('ns');
+const say = s => { nstat.textContent = s; };
+function cfgText(it) { return '∠B ' + it.beta.toFixed(2) + '° · BC ' + it.bc + ' · ' + NAMES[it.stage] + (it.stage === 2 ? ' · ' + SHAPES[it.shape] : ''); }
+function clean(it) {
+  const beta = Math.min(87, Math.max(3, +it.beta || 45)), bc = +it.bc > 0 && isFinite(+it.bc) ? Math.min(1000, +it.bc) : 5;
+  return { beta, bc, stage: [0, 1, 2].includes(it.stage) ? it.stage : 0, shape: SHAPES[it.shape] ? it.shape : 'square', note: String(it.note || '').slice(0, 200), at: +it.at || 0 };
+}
+async function renderNotes() {
+  let ps = {}; const ids = [...new Set(all.map(x => x.by))];
+  try { ps = (await U.profiles(ids)) || {}; } catch (e) {}
+  nl.textContent = '';
+  if (!all.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = '아직 남긴 기록이 없습니다. 첫 기록을 남겨 보세요.'; nl.append(li); return; }
+  all.forEach(it => {
+    const li = document.createElement('li'), top = document.createElement('div'), who = document.createElement('span'), when = document.createElement('span');
+    who.className = 'who'; who.textContent = (ps[it.by] && ps[it.by].name) || '누군가'; when.className = 'when';
+    when.textContent = it.at ? new Date(it.at).toLocaleString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    top.append(who, when);
+    const cfg = document.createElement('div'); cfg.className = 'cfg'; cfg.textContent = cfgText(it);
+    const txt = document.createElement('div'); txt.className = 'txt'; txt.textContent = it.note;
+    const bar = document.createElement('div'); bar.className = 'row';
+    const open = document.createElement('button'); open.type = 'button'; open.textContent = '이 그림 열기';
+    open.addEventListener('click', () => { S.bc = it.bc; $('bc').value = it.bc; S.shape = it.shape; S.beta = it.beta * Math.PI / 180; if (it.stage !== S.stage) setStage(it.stage); else ui(); cv.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
+    bar.append(open);
+    if (it.by === me) { const del = document.createElement('button'); del.type = 'button'; del.textContent = '지우기'; del.addEventListener('click', () => removeMine(it.at)); bar.append(del); }
+    li.append(top, cfg); if (it.note) li.append(txt); li.append(bar); nl.append(li);
+  });
+}
+async function mine() { const ref = db.doc('notes/' + me), snap = await ref.get(); if (!snap.exists && snap.metadata && snap.metadata.fromCache) throw new Error('offline'); return { ref, items: snap.exists ? (snap.data().items || []).slice() : [] }; }
+async function removeMine(at) { try { say('지우는 중…'); const m = await mine(); await m.ref.set({ items: m.items.filter(x => x.at !== at) }); say('지웠습니다.'); } catch (e) { say('지우지 못했습니다. 잠시 뒤 다시 해 주세요.'); } }
+$('nf').addEventListener('submit', async e => {
+  e.preventDefault(); if (!db || !me) return;
+  const note = $('nt').value.trim().slice(0, 200);
+  const it = { beta: +(S.beta * 180 / Math.PI).toFixed(2), bc: S.bc, stage: S.stage, shape: S.shape, note, at: Date.now() };
+  ns.disabled = true; say('저장하는 중…');
+  try { const m = await mine(); await m.ref.set({ items: m.items.concat([it]).slice(-10) }); $('nt').value = ''; say('저장했습니다.'); }
+  catch (err) { say('저장하지 못했습니다. 이 페이지에 쓸 권한이 없거나 연결이 끊겼을 수 있습니다.'); }
+  ns.disabled = false;
+});
+(async () => {
+  try { if (typeof claude !== 'undefined' && claude.use) { U = await claude.use('user'); db = await claude.use('db'); } } catch (e) {}
+  if (!db || !U) { ns.disabled = true; say('이 화면에서는 기록 기능을 쓸 수 없습니다. claude.ai에 로그인한 상태로 열어 주세요.'); return; }
+  try { me = await U.id(); } catch (e) {}
+  const timer = setTimeout(() => { if (!loaded) say('기록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'); }, 10000);
+  db.collection('notes').onSnapshot(snap => {
+    loaded = true; clearTimeout(timer); all = [];
+    snap.docs.forEach(d => { const v = d.data() || {}; (Array.isArray(v.items) ? v.items : []).forEach(x => all.push(Object.assign(clean(x), { by: d.id }))); });
+    all.sort((a, b) => b.at - a.at); if (nstat.textContent === '불러오는 중…') say(''); renderNotes();
+  }, () => { clearTimeout(timer); say('기록을 불러오지 못했습니다.'); });
+})();
+}
+</script>
+</body>
+</html>
