@@ -1,0 +1,83 @@
+# reports/ 아래 각 폴더의 main.typ를 PDF(main.pdf)로 자동 변환한다.
+# - main에 올리면: 변환한 PDF를 저장소에 커밋한다.
+# - PR에서는: 변환만 확인하고, PDF는 실행 결과(Artifacts)로 내려받을 수 있다.
+name: Typst to PDF
+
+on:
+  push:
+    branches: [main]
+    paths: ['reports/**', 'typst/**', '.github/workflows/typst-pdf.yml']
+  pull_request:
+    paths: ['reports/**', 'typst/**', '.github/workflows/typst-pdf.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: typst-pdf-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Typst (latest release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo typst/typst --pattern 'typst-x86_64-unknown-linux-musl.tar.xz' --dir /tmp/typst
+          tar -xf /tmp/typst/typst-x86_64-unknown-linux-musl.tar.xz -C /tmp/typst
+          sudo install /tmp/typst/typst-x86_64-unknown-linux-musl/typst /usr/local/bin/typst
+          typst --version
+
+      - name: Install Korean fonts
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk
+
+      - name: Compile reports/**/main.typ
+        id: build
+        run: |
+          shopt -s nullglob globstar
+          files=(reports/**/main.typ)
+          failed=0
+          if [ ${#files[@]} -eq 0 ]; then echo "reports/ 아래에 main.typ가 없습니다."; fi
+          for f in "${files[@]}"; do
+            echo "::group::$f"
+            if typst compile --root . --font-path typst/fonts --package-path typst/packages "$f" "${f%.typ}.pdf"; then
+              echo "변환 성공: ${f%.typ}.pdf"
+            else
+              echo "::error file=$f::변환 실패"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+      - name: Upload PDFs (download from this run)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfs
+          path: reports/**/main.pdf
+          if-no-files-found: ignore
+
+      - name: Commit PDFs to the repository
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 'reports/*.pdf'
+          if git diff --cached --quiet; then echo "바뀐 PDF가 없습니다."; exit 0; fi
+          git commit -m "Build PDFs from Typst"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Fail if any report did not compile
+        if: steps.build.outputs.failed == '1'
+        run: |
+          echo "변환에 실패한 보고서가 있습니다. 위 'Compile' 단계의 오류를 확인하세요."
+          exit 1
